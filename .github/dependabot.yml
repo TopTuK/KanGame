@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Frontend: production and dev dependencies tracked in package-lock.json.
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-compatible:
+        update-types: ["minor", "patch"]
+
+  # Backend: exact pins in requirements.txt and requirements-dev.txt.
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      pip-compatible:
+        update-types: ["minor", "patch"]
