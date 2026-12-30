@@ -1,5 +1,6 @@
 """Yandex and Google sign-in: provider listing, login redirects and callbacks (providers mocked)."""
 import httpx
+import httpx2
 import pytest
 import pytest_asyncio
 from sqlalchemy import select
@@ -63,9 +64,9 @@ async def test_yandex_callback_creates_prefixed_user(anon_client, db_session, mo
 
     sent = []
 
-    def info_endpoint(request: httpx.Request):
+    def info_endpoint(request: httpx2.Request):
         sent.append(request)
-        return httpx.Response(200, json={
+        return httpx2.Response(200, json={
             "id": "12345",
             "login": "ivan",
             "real_name": "Ivan Petrov",
@@ -74,7 +75,8 @@ async def test_yandex_callback_creates_prefixed_user(anon_client, db_session, mo
 
     monkeypatch.setattr(oauth.yandex, "authorize_access_token", fake_token)
     # The real Authlib request goes through a mock transport, so the test sees the header actually sent.
-    monkeypatch.setitem(oauth.yandex.client_kwargs, "transport", httpx.MockTransport(info_endpoint))
+    # Authlib's OAuth client is built on httpx2, so the mock transport and response must be httpx2's too.
+    monkeypatch.setitem(oauth.yandex.client_kwargs, "transport", httpx2.MockTransport(info_endpoint))
 
     resp = await anon_client.get(settings.YandexCallbackUrl)
     assert resp.status_code == 303
