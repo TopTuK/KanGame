@@ -1,6 +1,9 @@
 import asyncio
+import contextlib
 import logging
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -18,7 +21,21 @@ from app.api.routes import games, auth, leaderboard, demo, agent, rules
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="KanGame API", version="1.0.0", docs_url="/api/docs")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    await startup()
+    cleanup_task = asyncio.create_task(_demo_cleanup_loop())
+    try:
+        yield
+    finally:
+        cleanup_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await cleanup_task
+        await engine.dispose()
+
+
+app = FastAPI(title="KanGame API", version="1.0.0", docs_url="/api/docs", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -38,7 +55,6 @@ app.add_middleware(
 )
 
 
-@app.on_event("startup")
 async def startup():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -63,8 +79,6 @@ async def startup():
     async with AsyncSessionLocal() as session:
         await agent_runner.fail_interrupted_runs(session)
     await _ensure_agent_indexes()
-
-    asyncio.create_task(_demo_cleanup_loop())
 
 
 async def run_migrations():

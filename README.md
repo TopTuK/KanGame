@@ -368,7 +368,7 @@ uvicorn app.main:app --reload --port 8000
 
 ### 🎨 Frontend
 
-**Prerequisites:** Node.js 20+
+**Prerequisites:** Node.js 24.15+ (or 22.22+)
 
 ```bash
 cd frontend
